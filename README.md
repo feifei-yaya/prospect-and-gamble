@@ -42,11 +42,20 @@ a = relative risk aversion (Arrow-Pratt RA)
 - cumulative prospect theory transforms cumulative probabilities so that people only overweight extreme unlikely events rather than all unlikely events; improvement from just prospect theory 
 - framing effect 
 
-- Chosen probability weighitng function (paramteric form prospoed by Kahneman and Tversky) 
+- non-strict complementary cumulative probabiltiy distribution for probability that the payoff is at least $x$:
 
 $$
-w(p) = \frac{p^{\gamma}}{[p^{\gamma}+(1-p)^{\gamma}]^{\frac{1}{\gamma}}}
+p^{(j)}_c = P(X \geq x_j) = \sum_{i=j}^{n}(p_i)
 $$
+
+Where $p_i$ is the probabilty of an outcome occuring and $p^{(c)}_j$ is the cumulative upper-tail probabilty used for the below probability weighting function. 
+
+- Chosen probability weighting function (paramteric form prospoed by Kahneman and Tversky) 
+
+$$
+w(p_c) = \frac{p_c^{\gamma}}{[p_c^{\gamma}+(1-p_c)^{\gamma}]^{\frac{1}{\gamma}}}
+$$
+
 - Comparisons between existing weighting functions: https://pmc.ncbi.nlm.nih.gov/articles/PMC3895409/ 
 
 - Value function used (Kahneman and Tversky, 1992): 
@@ -68,6 +77,10 @@ $$
 CPT(x) = \sum{x_i>0}
 
 $$
+
+- Interesting plug: the probability weighting function is nearly identical to the complement of the cumulative distribution function, which plots $P(X | X > x)$; the probability that the random variable is strictly greater than a value of interest. 
+
+Mathematically, we are concerned about $P(X | X \geq x)$. The probability weighting function translates this to a subjective, human definition of probabilty and effectively performs $P()$ specific decision weight for a given payoff we subtract consecutive weights via their ranking $w(p_{i+1})-w(p_i)$. 
 
 - Source: https://www.jstor.org/stable/pdf/41755005.pdf 
 
