@@ -16,6 +16,9 @@ https://pubmed.ncbi.nlm.nih.gov/33482070/
 
 2. Justification for parameter recovery: https://pmc.ncbi.nlm.nih.gov/articles/PMC11335833/
 
+Baseline simulation parameter values: 
+https://www.jstor.org/stable/41755005?seq=15 
+
 #### Expected utility theory (EUT):
 - EUT was implemented based on a three-step Monte Carlo pipeline: 
 
@@ -38,7 +41,13 @@ x & \text{if } x = 0
 \end{cases}
 $$ 
 
+$$ a < 0 \text{: risk seeking} \\ 
+a = 0 \text{: risk neutral} \\
+a > 0 \text{: risk averse}
+$$
+
 Because the $-ax$ exponent term must be unitless, the outcome $x$ was not normalized so the units of  $a$ would be consistent. Thus all $x$ are in shekels. 
+
 
 
 3. EUT - this represents a unitless "average satisfaction" score that an individual would get from taking a gamble. 
@@ -88,7 +97,9 @@ $$
 
 - Interesting plug: the probability weighting function is nearly identical to the complement of the cumulative distribution function, which plots $P(X | X > x)$; the probability that the random variable is strictly greater than a value of interest. 
 
-Mathematically, we are concerned about $P(X | X \geq x)$. The probability weighting function translates this to a subjective, human definition of probabilty and effectively performs $P()$ specific decision weight for a given payoff we subtract consecutive weights via their ranking $w(p_{i+1})-w(p_i)$. 
+Mathematically, we are concerned about $P(X | X \geq x)$. The probability weighting function translates this to a subjective, human definition of probabilty and effectively performs $P()$ specific decision weight for a given payoff we subtract consecutive weights via their ranking $w(p_{i+1})-w(p_i)$ (discontinuity of probability weights is due the mathematical representation of rank above). 
+
+
 
 - Source: https://www.jstor.org/stable/pdf/41755005.pdf 
 
@@ -124,3 +135,4 @@ https://pmc.ncbi.nlm.nih.gov/articles/PMC9298769/
 - https://www.youtube.com/watch?v=PoIBGwAJCSQ&t=18s 
 - https://nel.mit.edu/wp-content/uploads/2016/10/26probabilitycopy.pdf 
 - Bernoulli og paper https://www.jstor.org/stable/1909829?origin=crossref&seq=8 
+- https://economics.ucr.edu/wp-content/uploads/2019/10/Sprenger-paper-for-2-4-19-seminar.pdf 

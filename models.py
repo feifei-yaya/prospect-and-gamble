@@ -1,8 +1,6 @@
-import numpy as np
 import math
-from lottery import create_lottery
 
-def cpt(outs, probs, gamma, alpha, beta, lam):
+def cpt(outs, probs, gamma_g, gamma_l, alpha, beta, lam):
     """
     Calculates subjective utility of one lottery choice based on CPT in 5 steps: 
         - classify (out, prob) lottery pairs into gains and losses and sort each tuple by magnitude
@@ -27,7 +25,7 @@ def cpt(outs, probs, gamma, alpha, beta, lam):
 
     for event in gains: #move right to left along x axis 
         cum_g += event[1] #add prob
-        s = w(cum_g, gamma) # subjective prob transformed from cumulative prob 
+        s = w(cum_g, gamma_g) # subjective prob transformed from cumulative prob 
         weights_g.append(s-prev) # decision weight = w(x_i)-w(x_i+1)
         prev = s
 
@@ -37,7 +35,7 @@ def cpt(outs, probs, gamma, alpha, beta, lam):
     weights_l = [] 
     for event in losses:
         cum_l += event[1] 
-        s = w(cum_l, gamma)  
+        s = w(cum_l, gamma_l)  
         weights_l.append(s-prev) 
         prev = s
 
@@ -58,6 +56,9 @@ def w(prob, gamma):
     gamma (float): 
             
     """
+
+    # cut off prob to 0, 1
+    prob = min(max(prob, 0.0), 1.0)
 
     pg = math.pow(prob, gamma)
     return pg / math.pow((pg + math.pow((1-prob), gamma)), 1/gamma)

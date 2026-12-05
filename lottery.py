@@ -1,14 +1,11 @@
 import math
+from models import ev
 
 lotteryA = ((20, 0.6), (0, 0.5))
 lotteryB = ((8, 1))
 
 outcomesA = [20, 0]
 probabilitiesA = [0.5, 0.5]
-
-
-def expected_value(lottery):
-    return sum(outcome*probability for outcome, probability in lottery)
 
 
 def create_lottery(outcomes, probabilities):
