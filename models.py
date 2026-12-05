@@ -2,7 +2,7 @@ import numpy as np
 import math
 from lottery import create_lottery
 
-def cpt(lottery, gamma, alpha, beta, lam):
+def cpt(outs, probs, gamma, alpha, beta, lam):
     """
     Calculates subjective utility of one lottery choice based on CPT in 5 steps: 
         - classify (out, prob) lottery pairs into gains and losses and sort each tuple by magnitude
@@ -15,11 +15,11 @@ def cpt(lottery, gamma, alpha, beta, lam):
 
     # separate gains and losses 
     # to get upper-tail cumulative probabilty, sort gains and losses from greatest to least magnitude of outcome
-    gains = sorted(((x, p) for x, p in lottery if x >= 0),key=lambda p: p[0], reverse = True)
-    losses = sorted(((x, p) for x, p in lottery if x < 0),key=lambda p: p[0])
+    # sort as tuples to maintain correct out-prob pairing 
+    gains = sorted(((x, p) for x, p in zip(outs, probs) if x >= 0),key=lambda p: p[0], reverse = True)
+    losses = sorted(((x, p) for x, p in zip(outs, probs) if x < 0),key=lambda p: p[0])
 
     # get upper and lower trail probabilities using prefix sums for gains and losses respectively: 
-    
     #gains
     cum_g = 0.0 # cumulative probability
     prev = 0.0
@@ -42,8 +42,8 @@ def cpt(lottery, gamma, alpha, beta, lam):
         prev = s
 
     # apply decision weights in traditional prospect theory framework separately for gains and losses
-    util_g = sum(weights_g[i] * v(gains[i][0], alpha, beta, lam) for i in range(len(gains)))
-    util_l = sum(weights_l[i] * v(losses[i][0], alpha, beta, lam) for i in range(len(losses)))
+    util_g = math.fsum(weights_g[i] * v(gains[i][0], alpha, beta, lam) for i in range(len(gains)))
+    util_l = math.fsum(weights_l[i] * v(losses[i][0], alpha, beta, lam) for i in range(len(losses)))
 
     return util_g + util_l
 
@@ -53,7 +53,7 @@ def w(prob, gamma):
     Estimated inverse s-shaped curve based on Kahneman and Tversky's CPT paper 
     accounts for human tendency to overweight extreme events with low probability
 
-    ut_prob (float): upper tail cumulative probability for an event corresponding with input prob 
+    prob (float): upper tail cumulative probability for an event corresponding with input prob 
 
     gamma (float): 
             
@@ -78,8 +78,7 @@ def v(x, alpha, beta, lam):
         return -lam * math.pow(-x, beta)
 
 
-def eut_cara(lot, a):
-
+def eut_cara(outs, probs, a):
     """
     Parameters: 
     - lottery: tuple of tuples (payoff, probability)
@@ -87,11 +86,10 @@ def eut_cara(lot, a):
     
     """
     
-    return sum(cara(outcome, a)*probability for (outcome, probability) in lot)
+    return math.fsum(cara(o, a)*p for (o, p) in zip(outs, probs))
 
 
 def cara(x, a):
-
     """
     Parameters: 
     a (float): coefficient of absolute risk aversion; same as Arrow-Pratt
@@ -105,29 +103,19 @@ def cara(x, a):
     return (1-math.exp(-a * x)) / a
 
 
-def binary_logit(tau, lot_a, lot_b, a):
-    """
-    Calculates P(B=1) accounting for noise in participant decisions. 
-    Participant may choose lottery A even if lottery B has a higher expected value. 
+def ev(outs, probs):
 
-        Parameters: 
-        tau (float): 
-        lot_a (tuple of tuple): (outcomes, probabilities) in lottery a
-        lot_b (tuple of tuple): (outcomes, probabilities) in lottery b
-        
-        """
-    v_a = eut_cara(lot_a, a)
-    v_b = eut_cara(lot_b, a)
-    return 1/(1+math.exp(-tau*(v_b-v_a)))
+    return math.fsum(o*p for o, p in zip(outs, probs))
 
-def ev(lottery):
-    return sum(outcome*probability for outcome, probability in lottery)
+
+# ====================
 
 
 # #check negative case 
 # print(math.isfinite(cara(-10, 0.5)))
 
-# lottery = ((0, 0.5), (20, 0.5)) #test fair lottery
+# outs = [0, 20]
+# probs = [0.5, 0.5]
 
 # print(eut_cara(lottery, 0)) # risk neutral; expected = 20*0.5. + 0*0.5 
 # print(eut_cara(lottery, 0.5)) # slightly rsik averse, should be < 10
@@ -135,7 +123,7 @@ def ev(lottery):
 
 # # check special linear CPT case (CPT = EU) - passed! 
 
-# print(cpt(lottery, 1, 1, 1, 1) == ev(lottery))
+# print(cpt(outs, probs, 1, 1, 1, 1) == ev(outs, probs))
 
 # # check cumulative probability distr. of p=0 and p=1 is 0 and 1 respectively (by definition) 
 # print(w(2, 0))
@@ -146,5 +134,7 @@ def ev(lottery):
 # l = 2.25
 # g = 0.65
 # lot = ((-50, 0.2), (-10, 0.3), (20, 0.3), (80, 0.2))
-# print(cpt(lot, g, a, b, l))
+# o2 = -50, -10, 20, 80
+# p2 = 0.2, 0.3, 0.3, 0.2
+# print(cpt(o2, p2, g, a, b, l))
 # print(v(-50, a, b, l)*(w(0.2, g)) + v(-10, a, b, l)*(w(0.5, g)-w(0.2, g)) + v(20, a, b, l)*(w(0.5, g)-w(0.2, g)) + v(80, a, b, l)*w(0.2, g))

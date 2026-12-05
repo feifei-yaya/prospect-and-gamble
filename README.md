@@ -8,6 +8,14 @@ Comparing expected value, expected utility theory, and prospect theory as models
 
 ### Models: Expected value, expected utility, and prospect theory.
 
+### Project Structure
+1. Monte Carlo Simulation
+
+I chose to include simulation in this project given its proven (yet sometimes overlooked) benefits to theory-building in psychology. This could bridge the gap between psychology theories and modern computational modeling. 
+https://pubmed.ncbi.nlm.nih.gov/33482070/ 
+
+2. Justification for parameter recovery: https://pmc.ncbi.nlm.nih.gov/articles/PMC11335833/
+
 #### Expected utility theory (EUT):
 - EUT was implemented based on a three-step Monte Carlo pipeline: 
 
@@ -111,7 +119,8 @@ https://pmc.ncbi.nlm.nih.gov/articles/PMC9298769/
 
 #### Testing Dataset: 
 
-### References Reads:
+### References:
 - https://link.springer.com/article/10.1007/s11166-024-09443-5 
 - https://www.youtube.com/watch?v=PoIBGwAJCSQ&t=18s 
 - https://nel.mit.edu/wp-content/uploads/2016/10/26probabilitycopy.pdf 
+- Bernoulli og paper https://www.jstor.org/stable/1909829?origin=crossref&seq=8 
