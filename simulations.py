@@ -2,7 +2,9 @@ import polars as pl
 import math
 import numpy as np
 from models import *
-from estimation import nll
+from scipy.optimize import minimize
+
+rng = np.random.default_rng(42) 
 
 
 def monte_carlo(num_sims, num_ppl, df_ref, params):
@@ -19,10 +21,95 @@ def monte_carlo(num_sims, num_ppl, df_ref, params):
 
     for i in range(num_sims): 
         choices_eut = simulate_choices(b_probs_eut, num_ppl)
+        guesses_eut = { # to test if they converge to same result 
+                        [0.005, 0.5], 
+                        [0.01, 1.0],
+                        [0.02, 2.0],
+                        [0.03, 0.2]
+                    }
+        params_eut = (nll_eut, guesses_eut, (a, tau), df_ref, choices_eut)
+
         choices_cpt = simulate_choices(b_probs_cpt, num_ppl)
+        guesses_cpt = {
+                            (0.75, 0.75, 0.50, 0.50, 1.50, 0.2),
+                            (0.88, 0.88, 0.61, 0.69, 2.25, 0.5),
+                            (0.98, 0.98, 0.80, 0.80, 3.00, 1.0),
+                            (0.40, 0.88, 0.50, 0.69, 2.25, 0.5),
+                    }
+        params_cpt  = (nll_cpt, guesses_cpt, (alpha, beta, gg, gl, lam, tau), df_ref, choices_cpt)
+
     
+def MLE(nll_f, guesses, params, df_ref, df_choices):
+    results = []
+    for x0 in guesses: 
+        result = minimize(
+            nll_f,
+            x0=x0,
+            args=(params, df_ref, df_choices)
+        )
+        results.append(result)
+
+    best_result = min(results, key=lambda r: r.fun)
+
+    # return convergence result with the least loss (nll > 0)
+    return best_result.x
+
+
+
+def nll_eut(params, df_ref, df_choices):
+    """
+    df_choices: binary DataFrame with columns as games and rows as players. 1 denotes choosing lottery B and 0 denotes choosing lottery A.  
     
-        # calculate MLE 
+    """
+    # test candidate params 
+    a, tau = params
+    utils_eut = add_utils_eut(df_ref, a)
+    b_probs_eut = get_stochastic_probs(utils_eut, tau, "eut")
+
+    n = df_choices.height # num participants 
+
+    # recalculate for each new simulation 
+    chose_B = (df_choices.select(pl.all().sum())
+               .to_numpy()
+               .flatten()
+               ) # number of patients who chose B for each lottery
+
+    # vector containing probability of choosing B under eut and cpt for each game
+    p_eut = b_probs_eut.get_column("b_eut").to_numpy()
+
+    # get negative log likelihood
+    eut_sum = calculate_nll(p_eut, chose_B, n)
+    return eut_sum
+
+def nll_cpt(params, df_ref, df_choices):
+    # candidate params 
+    alpha, beta, gg, gl, lam, tau = params
+
+    utils_cpt = add_utils_cpt(df_ref, alpha, beta, gg, gl, lam)
+    b_probs_cpt = get_stochastic_probs(utils_cpt, tau, "cpt")
+
+    n = df_choices.height 
+
+    chose_B = (df_choices.select(pl.all().sum())
+               .to_numpy()
+               .flatten()
+               ) 
+
+    # vector containing probability of choosing B under eut and cpt for each game
+    p_cpt = b_probs_cpt.get_column("b_cpt").to_numpy()
+
+    # get negative log likelihood
+    cpt_sum = calculate_nll(p_cpt, chose_B, n)
+    return cpt_sum
+
+
+def calculate_nll(probs, chose_B, n):
+    np.clip(probs, 1e-12, 1 - 1e-12)
+    return -np.sum(
+        (n - chose_B) * np.log1p(-probs)
+        + chose_B * np.log(probs)
+    )
+
 
 def simulate_choices(df_pb, num_ppl):
     """
@@ -130,3 +217,5 @@ def add_utils_cpt(df_ref, alpha, beta, gg, gl, lam):
     df_values = df_ref.with_columns(exprs)
     print("got added:", type(df_values))
     return df_values
+
+
