@@ -2,33 +2,72 @@ import polars as pl
 import math
 import numpy as np
 from models import *
+from estimation import nll
 
 
+def monte_carlo(num_sims, num_ppl, df_ref, params):
+    
+    a, alpha, beta, gg, gl, lam, tau = params
 
-def simulate_choices(df_ref, n, tau):
+    # true parameters for all games 
+    utils_eut = add_utils_eut(df_ref, a)
+    utils_cpt = add_utils_cpt(df_ref, alpha, beta, gg, gl, lam)
+
+    #stochastic choice
+    b_probs_eut = get_stochastic_probs(utils_eut, tau, "eut")
+    b_probs_cpt = get_stochastic_probs(utils_cpt, tau, "cpt")
+
+    for i in range(num_sims): 
+        choices_eut = simulate_choices(b_probs_eut, num_ppl)
+        choices_cpt = simulate_choices(b_probs_cpt, num_ppl)
+    
+    
+        # calculate MLE 
+
+def simulate_choices(df_pb, num_ppl):
     """
-    Simulates binary choice sbetween lottery A and lottery B. 
+    Simulates one iteration of MC binary choice sbetween lottery A and lottery B. 
     Calculates P(B=1) accounting for noise in participant decisions. 
     Participant may choose lottery A even if lottery B has a higher expected value. 
     Reference DataFrame with stochastic probabilities is kept separate for convenience. 
 
         Parameters: 
         n (integer): number of simulated participants 
-        df_ref (DataFrame): reference v_a and v_b values calculated for each lottery pair via utils_eut and utils_cpt
+        df_pb (DataFrame): reference dataframe with lottery value, prob pairs and stochastic probabilities
         tau (float): noise control parameter (higher = more noise)
 
         Outputs: 
         df_pb (DataFrame): stochastic choice model probabilities for each lottery pair 
-        df_choices_eut (30xn DataFrame): n participant lottery choices (0=A, 1=B) for each of 30 games 
+        df_choices_eut (nx210 DataFrame): n participant lottery choices (0=A, 1=B) for each of 210 games 
         df_choices_cpt
         """
+    
+    # random binary decision from Bernoulli distribution for each lottery for n participants
+    # n columns by 210 games (decision per participant)  
+    # clip float noise 
 
-    # calculate stochastic probabilities 
+    # for each game, compile stochastic choice probabilities in a list - this part 
+    p_eut = np.asarray(df_pb["probs_eut"], dtype="float")
+    p_eut = np.clip(p_eut, 1e-12, 1 - 1e-12)
+
+    p_cpt = np.asarray(df_pb["probs_cpt"], dtype="float")
+    p_cpt = np.clip(p_cpt, 1e-12, 1 - 1e-12)
+
+    choices_eut = pl.from_numpy(np.random.binomial(1, p_eut, size=(num_ppl, len(p_eut))))
+    choices_cpt = pl.from_numpy(np.random.binomial(1, p_cpt, size=(num_ppl, len(p_cpt))))
+
+    print("choices simulated for eut and cpt.")
+    return choices_eut, choices_cpt
+
+def get_stochastic_probs(df_values, tau, theory):
+    """
+    Returns DataFrame with stochastic choice probability of choosing lottery B for each game under EUT and CPT. 
+    """
+    
     tasks = [
-        ("eut_a", "eut_b", "probs_eut"),
-        ("cpt_a", "cpt_b", "probs_cpt"),
+        (f"{theory}_va", f"{theory}_vb", f"b_{theory}"),
     ]
-    df_pb = df_ref.with_columns(
+    df_pb = df_values.with_columns(
         pl.struct(
             pl.col(b).alias("v_b"),
             pl.col(a).alias("v_a")
@@ -36,32 +75,15 @@ def simulate_choices(df_ref, n, tau):
             lambda pair: 1/(1+math.exp(-tau*pair["v_b"]-pair["v_a"]))
         ).alias(name)
         for (a, b, name) in tasks
-    
     )
-
     print("stochastic probabilities calculated.")
 
-    # draw from Bernoulli distribution for each lottery for n participants
-    # n columns by 30 games (decision per participant)
+    return df_pb
 
-    # clip float noise 
-    p_eut = np.asarray(df_pb["probs_eut"], dtype="float")
-    p_eut = np.clip(p_eut, 0.0, 1.0)
-
-    p_cpt = np.asarray(df_pb["probs_cpt"], dtype="float")
-    p_cpt = np.clip(p_cpt, 0.0, 1.0)
-
-    choices_eut = pl.from_numpy(np.random.binomial(1, p_eut, size=(n, len(p_eut))))
-    choices_cpt = pl.from_numpy(np.random.binomial(1, p_cpt, size=(n, len(p_cpt))))
-
-    print("choices simulated for eut and cpt.")
-    return df_pb, choices_eut, choices_cpt
-
-
-def utils_eut(df, a):
+def add_utils_eut(df_ref, a):
 
     """
-        Calculates v_a and v_b fro the stochastic choice model using EUT for each of 30 games. 
+        Calculates v_a and v_b fro the stochastic choice model using EUT for each of 210 games. 
     """
     
     pairs = [
@@ -80,14 +102,14 @@ def utils_eut(df, a):
         .alias(name)
         for outs, probs, name in pairs
     ]
-    df_added = df.with_columns(exprs)
-    print("got added:", type(df_added))
-    return df_added
+    df_values= df_ref.with_columns(exprs)
+    print("got added:", type(df_values))
+    return df_values
 
 
-def utils_cpt(df, gg, gl, alpha, beta, lam):
+def add_utils_cpt(df_ref, alpha, beta, gg, gl, lam):
     """
-        Calculates v_a and v_b fro the stochastic choice model using CPT for each of 30 games. 
+        Calculates v_a and v_b fro the stochastic choice model using CPT for each of 210 games. 
     """
     pairs = [
         ("outcomes_a", "probs_a", "cpt_a"),
@@ -105,6 +127,6 @@ def utils_cpt(df, gg, gl, alpha, beta, lam):
         .alias(name)
         for outs, probs, name in pairs
     ]
-    df_added = df.with_columns(exprs)
-    print("got added:", type(df_added))
-    return df_added
+    df_values = df_ref.with_columns(exprs)
+    print("got added:", type(df_values))
+    return df_values

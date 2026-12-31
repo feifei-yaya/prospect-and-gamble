@@ -9,10 +9,12 @@ Comparing expected value, expected utility theory, and prospect theory as models
 ### Models: Expected value, expected utility, and prospect theory.
 
 ### Project Structure
-1. Monte Carlo Simulation
+1. Monte-Carlo Simulation
 
 I chose to include simulation in this project given its proven (yet sometimes overlooked) benefits to theory-building in psychology. This could bridge the gap between psychology theories and modern computational modeling. 
 https://pubmed.ncbi.nlm.nih.gov/33482070/ 
+
+Extension: drawing from normal distribttion to model heterogenous participants 
 
 2. Justification for parameter recovery: https://pmc.ncbi.nlm.nih.gov/articles/PMC11335833/
 
@@ -123,8 +125,8 @@ https://pmc.ncbi.nlm.nih.gov/articles/PMC9298769/
 ### Dataset:
 
 #### Inclusion Criteria
-- Trials before feedback
-- Non-ambiguous (probabilities of both lotteries were known to participants)
+- Only trials before feedback (knowledge of choice consequences) were known to participants. 
+- Only non-ambiguous lotteries (probabilities of both lotteries were known to participants) were included. 
 
 #### Training Dataset: [Calibration Data for Choice Prediction Competition 2018 (CPC18)] (https://zenodo.org/records/845873#.WeDg9GhSw2x)
 
